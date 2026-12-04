@@ -1,0 +1,15 @@
+# Optional: a real Postgres (with pgvector, for the P1 media map) instead of the built-in PGlite.
+# docker compose up -d   then set DATABASE_URL=postgres://spiral:spiral@localhost:5432/spiral in .env.local
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: spiral
+      POSTGRES_PASSWORD: spiral
+      POSTGRES_DB: spiral
+    ports:
+      - "5432:5432"
+    volumes:
+      - spiral-db:/var/lib/postgresql/data
+volumes:
+  spiral-db:
