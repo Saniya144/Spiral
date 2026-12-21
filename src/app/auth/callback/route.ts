@@ -8,6 +8,8 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { completeSignIn, safeNext } from "@/lib/auth";
 
+const RESET_COOKIE = "spiral_reset";
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const next = safeNext(sp.get("next"));
@@ -31,9 +33,15 @@ export async function GET(req: NextRequest) {
     return fail("auth");
   }
 
-  // Password reset links: go straight to "choose a new password".
-  if (type === "recovery" || next === "/reset-password") {
-    return NextResponse.redirect(new URL("/reset-password", req.url));
+  // Password reset links: go straight to "choose a new password". We recognise them by the
+  // link itself, by a marker the login page leaves when a reset is requested, or by the session.
+  const { data } = await supabase.auth.getClaims();
+  const amr = (data?.claims?.amr ?? []) as ({ method?: string } | string)[];
+  const viaRecovery = amr.some((m) => (typeof m === "string" ? m : m.method) === "recovery");
+  if (type === "recovery" || next === "/reset-password" || req.cookies.get(RESET_COOKIE) || viaRecovery) {
+    const res = NextResponse.redirect(new URL("/reset-password", req.url));
+    res.cookies.delete(RESET_COOKIE);
+    return res;
   }
   return NextResponse.redirect(new URL(await completeSignIn(next), req.url));
 }

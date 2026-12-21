@@ -7,6 +7,16 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
+  // If Supabase sent someone back to a page other than /auth/callback (it falls back to the
+  // Site URL when an address isn't on its Redirect URLs list), forward the sign-in to the callback.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname !== "/auth/callback" && (searchParams.has("code") || searchParams.has("token_hash") || searchParams.has("error_description"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    if (!url.searchParams.has("next") && pathname !== "/" && pathname !== "/login") url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
   if (!supabaseConfigured) return response;
 

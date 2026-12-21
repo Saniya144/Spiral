@@ -35,8 +35,8 @@ export const getAuthIdentity = cache(async (): Promise<AuthIdentity | null> => {
  */
 export async function isEmailAllowed(email: string) {
   const list = (process.env.BETA_EMAILS ?? "")
-    .split(/[,\s]+/)
-    .map((e) => e.trim().toLowerCase())
+    .split(/[,;\s]+/) // commas, semicolons, spaces or new lines all work
+    .map((e) => e.trim().replace(/^["'<]+|["'>]+$/g, "").toLowerCase())
     .filter(Boolean);
   if (!list.length) return true;
   const e = email.trim().toLowerCase();

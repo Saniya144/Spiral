@@ -50,6 +50,9 @@ export function LoginForm({ next, initialMode }: { next?: string; initialMode: "
   };
 
   const sb = () => createSupabaseBrowser(); // created on demand, never during render
+  // Remember (for an hour) that this browser asked for a password reset, so the emailed link
+  // always lands on "choose a new password" even if Supabase sends it back to the home page.
+  const markReset = () => (document.cookie = "spiral_reset=1; Max-Age=3600; Path=/; SameSite=Lax");
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -95,6 +98,7 @@ export function LoginForm({ next, initialMode }: { next?: string; initialMode: "
         setSent({ kind: "link", email });
         setCooldown(RESEND_COOLDOWN);
       } else {
+        markReset();
         const { error } = await sb().auth.resetPasswordForEmail(email, { redirectTo: callback("/reset-password") });
         if (error) throw error;
         setSent({ kind: "reset", email });
@@ -113,6 +117,7 @@ export function LoginForm({ next, initialMode }: { next?: string; initialMode: "
         const { error } = await sb().auth.signInWithOtp({ email: sent.email, options: { emailRedirectTo: callback(next) } });
         if (error) throw error;
       } else {
+        markReset();
         const { error } = await sb().auth.resetPasswordForEmail(sent.email, { redirectTo: callback("/reset-password") });
         if (error) throw error;
       }
