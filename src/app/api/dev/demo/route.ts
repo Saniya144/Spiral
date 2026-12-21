@@ -6,7 +6,7 @@
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/lib/db";
 import { handler, HttpError, requireUser } from "@/lib/access";
-import { devLoginAllowed } from "@/lib/auth";
+import { devToolsAllowed } from "@/lib/auth";
 import { newId, newInviteCode } from "@/lib/ids";
 
 const FRIENDS = [
@@ -40,7 +40,7 @@ const FRIENDS = [
 ];
 
 export const POST = handler(async () => {
-  if (!devLoginAllowed()) throw new HttpError(404, "Not found");
+  if (!devToolsAllowed()) throw new HttpError(404, "Not found");
   const me = await requireUser();
   const db = await getDb();
   const ids = FRIENDS.map(() => newId());

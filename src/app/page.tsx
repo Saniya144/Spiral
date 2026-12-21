@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
-import { devLoginAllowed } from "@/lib/auth";
+import { devToolsAllowed, getCurrentUser } from "@/lib/auth";
 import { listMyGroups } from "@/lib/queries";
 import { coverSrc, themeVars } from "@/lib/theme";
 import { timeAgo } from "@/lib/format";
@@ -44,7 +43,7 @@ export default async function Home() {
             </div>
           </Link>
         ))}
-        <HomeActions showDemo={devLoginAllowed()} />
+        <HomeActions showDemo={devToolsAllowed()} />
       </div>
     </main>
   );
@@ -64,7 +63,7 @@ function Landing() {
           long, unhurried conversation, in text or voice.
         </p>
         <div className="row" style={{ justifyContent: "center" }}>
-          <Link href="/login" className="btn primary">
+          <Link href="/login?mode=signup" className="btn primary">
             Start a group
           </Link>
           <Link href="/login" className="btn soft">

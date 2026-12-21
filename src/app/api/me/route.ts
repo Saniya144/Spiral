@@ -4,7 +4,8 @@ import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { handler, HttpError, requireUser } from "@/lib/access";
 import { isHex } from "@/lib/theme";
-import { destroySession } from "@/lib/auth";
+import { signOut } from "@/lib/auth";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 const Body = z.object({
   name: z.string().trim().min(1, "Add your name").max(60).optional(),
@@ -35,7 +36,9 @@ export const PATCH = handler(async (req: Request) => {
 export const DELETE = handler(async () => {
   const user = await requireUser();
   const db = await getDb();
-  await destroySession();
   await db.delete(schema.users).where(eq(schema.users.id, user.id));
+  // Remove the sign-in account too, so the email can't sign back in to an empty profile.
+  if (user.authId) await createSupabaseAdmin()?.auth.admin.deleteUser(user.authId);
+  await signOut();
   return NextResponse.json({ ok: true });
 });

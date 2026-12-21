@@ -36,6 +36,8 @@ const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 
 export const users = pgTable("users", {
   id: text().primaryKey(),
+  /** Supabase Auth user id (auth.users.id) this profile belongs to. */
+  authId: text().unique(),
   email: text().notNull().unique(),
   name: text().notNull().default(""),
   avatarFileId: text(),
@@ -47,6 +49,7 @@ export const users = pgTable("users", {
   createdAt: now(),
 });
 
+/** Legacy (pre-Supabase Auth) magic-link sessions — no longer used; kept so no data is dropped. */
 export const sessions = pgTable("sessions", {
   id: text().primaryKey(), // sha256 of the cookie token
   userId: text()

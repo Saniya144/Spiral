@@ -1,11 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { consumeLoginToken, setSessionCookie } from "@/lib/auth";
+// Old magic-link sign-in (replaced by Supabase Auth). Safe to delete this file and its folder.
+import { NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
-  const token = req.nextUrl.searchParams.get("token") ?? "";
-  const result = token ? await consumeLoginToken(token) : null;
-  if (!result) return NextResponse.redirect(new URL("/login?error=expired", req.url));
-  await setSessionCookie(result.sessionToken);
-  const dest = !result.user.name ? `/welcome${result.next ? `?next=${encodeURIComponent(result.next)}` : ""}` : (result.next ?? "/");
-  return NextResponse.redirect(new URL(dest, req.url));
+export function GET(req: Request) {
+  return NextResponse.redirect(new URL("/login", req.url));
 }
+export const POST = () => NextResponse.json({ error: "Sign-in has moved — please reload the page." }, { status: 410 });

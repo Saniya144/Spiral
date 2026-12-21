@@ -1,0 +1,31 @@
+/**
+ * Runs before every page/API request: refreshes the Supabase session cookie so
+ * people stay signed in. (Next.js 16 calls this file "proxy"; it used to be "middleware".)
+ */
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigured } from "@/lib/supabase/config";
+
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  if (!supabaseConfigured) return response;
+
+  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  // Validates the token and refreshes it if it's about to expire.
+  await supabase.auth.getClaims();
+  return response;
+}
+
+export const config = {
+  // everything except static files and images
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|covers/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+};

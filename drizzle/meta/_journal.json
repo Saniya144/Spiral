@@ -8,6 +8,20 @@
       "when": 1796269702588,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797884442837,
+      "tag": "0001_supabase_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797887194153,
+      "tag": "0002_enable_rls",
+      "breakpoints": true
     }
   ]
 }

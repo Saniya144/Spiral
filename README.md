@@ -13,7 +13,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000, enter any email, and click the sign-in link shown on screen (dev mode prints it there and in the terminal instead of emailing it). Then use **"Load a demo group"** on the home page to get a populated group with three pretend friends, shares, threads and reactions.
+Sign-in uses Supabase Auth, so even locally you need the Supabase keys: copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase → Project Settings → API Keys). Leave `DATABASE_URL` out to keep a separate local database.
+
+Open http://localhost:3000, sign in (Google, email + password, or an email link), then use **"Load a demo group"** on the home page to get a populated group with three pretend friends, shares, threads and reactions.
 
 **No database setup is needed.** Without `DATABASE_URL`, the app uses PGlite, a real Postgres compiled to WASM, stored in `./.data/pglite`. Migrations run automatically on first request. Delete `.data/` to start fresh.
 
@@ -28,7 +30,7 @@ To test with friends on other devices, deploy it (see "Deploying") or run `npm r
 | Postgres (+ pgvector later) | Postgres via Drizzle ORM. PGlite locally, any Postgres via `DATABASE_URL`. `docker-compose.yml` runs pgvector |
 | Object storage with signed URLs | Local disk behind an access-checked `/api/files/[id]` (no public URLs). S3 swap point in `src/lib/storage.ts` |
 | Browser MediaRecorder | Yes: webm/opus on Chrome and Firefox, mp4 on Safari, with an upload fallback |
-| Managed auth (magic link + Google/Apple) | Self-contained email magic link with DB sessions (`src/lib/auth.ts`). Swap for Auth.js, Clerk or Supabase later |
+| Managed auth (magic link + Google/Apple) | Supabase Auth: Google, email + password (with confirm-email and reset), and email links. `src/lib/auth.ts` links each Supabase account to a Spiral profile and enforces the `BETA_EMAILS` guest list |
 | Link unfurling | Open Graph, Twitter cards and oEmbed (YouTube, Vimeo, Spotify, SoundCloud), with a 3s timeout and an SSRF guard |
 
 ## What's built
@@ -42,6 +44,13 @@ To test with friends on other devices, deploy it (see "Deploying") or run `npm r
 
 **PRD P0 also covered:** a customize panel with live preview and a **WCAG contrast guardrail** (8 soft colors plus a custom color, 8 fonts, 6 in-house covers or an upload, a photo strip of up to 8, and an accent color). Groups also have revocable invite links, email invites, admin and member roles, and leave/remove. In-app notifications respect per-group preferences. Users can delete their account and all content, and an `events` table records the analytics events in the tracking plan.
 
+## Sign-in setup (Supabase Auth)
+
+1. **Supabase → Authentication → Sign In / Providers:** Email on, *Confirm email* on (keep it on: it stops people claiming someone else's email). Google on, with the Client ID/secret from Google Cloud.
+2. **Supabase → Authentication → URL Configuration:** Site URL = your live address; Redirect URLs = `https://<live-domain>/**`, `https://*-<vercel-account>.vercel.app/**`, `http://localhost:3000/**`.
+3. **Google Cloud → Google Auth Platform → Clients:** a *Web application* client whose redirect URI is the one shown on Supabase's Google provider page (`https://xxxx.supabase.co/auth/v1/callback`). While the app is in *Testing*, only listed *Test users* can use Google sign-in.
+4. **Emails:** Supabase's built-in mailer only reaches your Supabase team and is rate-limited. For real users: Authentication → SMTP Settings → custom SMTP `smtp.resend.com`, port 465, user `resend`, password = Resend API key, sender on your verified domain.
+
 ## Decisions on PRD open questions (all easy to change)
 
 | Question | Chosen for now | Where |
@@ -54,7 +63,7 @@ To test with friends on other devices, deploy it (see "Deploying") or run `npm r
 ## Not built yet (next steps)
 
 - **Media map (P1):** add a `vector` column, embed items on share, then cluster. The data model and teaser are in place.
-- **Email delivery:** add `RESEND_API_KEY` for magic links and invites. The notification email digest isn't wired up yet (the preference is saved).
+- **Email delivery:** sign-in emails come from Supabase Auth (set its SMTP settings to Resend once your domain is verified); group invites use `RESEND_API_KEY`. The notification email digest isn't wired up yet (the preference is saved).
 - **Google/Apple sign-in**, server-side audio transcoding, transcripts and search (P1), feed paging past 30 items, and real-time updates (rooms poll every 20s).
 - **S3/R2 storage** for production. Local disk doesn't persist on serverless hosts.
 - **Snapshots:** the screenshots from the PRD's Snapshots tab weren't in the exported file, so the look follows the PRD's written visual direction and Kinopio. All styling lives in `src/app/globals.css` and `src/lib/theme.ts`.
@@ -74,7 +83,9 @@ src/
   lib/
     db/schema.ts           Data model (PRD §7 + brainstorm fields)
     db/index.ts            PGlite / Postgres connection + auto-migrations
-    auth.ts access.ts      Magic-link sessions, membership checks
+    auth.ts access.ts      Supabase Auth → Spiral profiles, beta guest list, membership checks
+    supabase/              Supabase clients (browser, server, admin)
+  proxy.ts                 Keeps the Supabase session fresh on every request
     queries.ts             Feed, rooms, notifications
     unfurl.ts media.ts     Link previews, type detection, embeds
     theme.ts               Palette, fonts, covers, contrast checks
@@ -83,4 +94,4 @@ drizzle/                   SQL migrations (npm run db:generate after schema chan
 
 ## Deploying
 
-The simplest path is a single Node host (Render, Railway, Fly, a VPS) with Postgres (Neon or Supabase) and `DATABASE_URL`, `APP_URL`, `RESEND_API_KEY` and `EMAIL_FROM` set. Then run `npm run build && npm start`. Keep `ALLOW_DEV_LOGIN` unset in production. For Vercel, move uploads to S3/R2 first.
+The simplest path is a single Node host (Render, Railway, Fly, a VPS) with Postgres (Neon or Supabase) and `DATABASE_URL`, `APP_URL`, `RESEND_API_KEY` and `EMAIL_FROM` set. Then run `npm run build && npm start`. Also set the Supabase keys and `BETA_EMAILS` (see `.env.example`). For Vercel, move uploads to S3/R2 first.

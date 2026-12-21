@@ -4,7 +4,8 @@ import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { handler, HttpError, requireMember } from "@/lib/access";
 import { newId, newInviteCode } from "@/lib/ids";
-import { sendLoginEmail } from "@/lib/auth";
+import { sendInviteEmail } from "@/lib/email";
+import { getGroup } from "@/lib/queries";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -47,8 +48,9 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
   const base = process.env.APP_URL ?? new URL(req.url).origin;
   const link = `${base}/join/${code}`;
   if (parsed.data.email) {
-    // Reuses the email channel; in dev without RESEND_API_KEY this logs to the console.
-    await sendLoginEmail(parsed.data.email, link);
+    // Email invites also put this address on the beta guest list (see isEmailAllowed).
+    const group = await getGroup(id);
+    await sendInviteEmail({ to: parsed.data.email, groupName: group?.name ?? "a group", inviterName: user.name, link });
   }
   return NextResponse.json({ code, link });
 });

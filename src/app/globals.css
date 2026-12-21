@@ -328,3 +328,4 @@ p { margin: 0; }
 /* keep wide chip rows scrolling inside their column instead of widening the page */
 .space-grid > *, .custom-grid > *, .room-media > *, .media-card > * { min-width: 0; }
 .stack > .chip { align-self: flex-start; }
+.btn.ghost.small, .btn.soft.small { box-shadow: none; }
